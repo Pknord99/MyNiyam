@@ -260,6 +260,20 @@ const Auth = (() => {
     return { role: "user", sanghCodes: [], registered: undefined, profile: null };
   }
 
+  // Admin is owner-controlled via the RTDB `admins/{googleUid}` allowlist —
+  // NOT the Sheet, and NOT the forgeable users/$uid/role mirror. Returns true
+  // only if this Google account is explicitly allowlisted. A non-admin's read
+  // is denied by the security rules; that rejection is expected and simply
+  // means "not an admin", so it is swallowed rather than surfaced as an error.
+  async function _isAdminViaAllowlist(baseUid) {
+    try {
+      const snap = await firebase.database().ref('admins/' + baseUid).once('value');
+      return snap.val() === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Resolves the active profile's role/registration for a signed-in Firebase
   // user and publishes it as currentUser. Shared by init()'s auth-state
   // listener and retryRoleCheck() (the loading screen's Retry button), so
@@ -270,12 +284,30 @@ const Auth = (() => {
     // Resolved locally, no network round-trip — see getActiveProfileId().
     const activeProfileId = getActiveProfileId(baseUid);
 
-    // Fetch role and registration status from Sheets (master)
-    const { role, sanghCodes, registered, profile } = await _fetchRoleFromSheets(
-      activeProfileId,
-      firebaseUser.email,
-      firebaseUser.displayName || firebaseUser.email.split('@')[0]
-    );
+    // Fetch the Sheet row (registration/sangh/profile) and the owner-controlled
+    // RTDB admin allowlist in parallel — admin is now decided ONLY by the
+    // allowlist, fully decoupled from the Sheet, and this adds no extra latency.
+    const [sheetData, isAdmin] = await Promise.all([
+      _fetchRoleFromSheets(
+        activeProfileId,
+        firebaseUser.email,
+        firebaseUser.displayName || firebaseUser.email.split('@')[0]
+      ),
+      _isAdminViaAllowlist(baseUid)
+    ]);
+    let { role, sanghCodes, registered, profile } = sheetData;
+
+    if (isAdmin) {
+      // Allowlisted -> admin, regardless of what the Sheet says.
+      role = 'admin';
+      // Admins skip registration, so never let a Sheet outage (registered ===
+      // undefined) strand an allowlisted admin on the loading screen.
+      if (registered === undefined) registered = true;
+    } else if (role === 'admin') {
+      // Decoupled: the Sheet may still label someone 'admin', but the
+      // owner-controlled allowlist is now the single source of truth.
+      role = 'user';
+    }
 
     currentUser = {
       uid: activeProfileId,
