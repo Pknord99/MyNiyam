@@ -6,14 +6,14 @@ let app; // Global reference
 
 // ===== FIREBASE INITIALIZATION =====
 const firebaseConfig = {
-  apiKey: "AIzaSyCDfuhS4IfkAKEYjh3Q_izIarp84B9iypc",
-  authDomain: "heersena-a217b.firebaseapp.com",
-  projectId: "heersena-a217b",
-  storageBucket: "heersena-a217b.firebasestorage.app",
-  messagingSenderId: "614915319638",
-  appId: "1:614915319638:web:924c62287f602b128d98f7",
-  measurementId: "G-2WJSE59XC7",
-  databaseURL: "https://heersena-a217b-default-rtdb.firebaseio.com"
+  apiKey: "AIzaSyD0zrP8fdjBvqu3lbdv2I6E3Z60Fb0MwlE",
+  authDomain: "my-niyam.firebaseapp.com",
+  projectId: "my-niyam",
+  storageBucket: "my-niyam.firebasestorage.app",
+  messagingSenderId: "738555186123",
+  appId: "1:738555186123:web:60c8259dc3844a5f29444e",
+  measurementId: "G-ZJP9LR4RLT",
+  databaseURL: "https://my-niyam-default-rtdb.firebaseio.com"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
